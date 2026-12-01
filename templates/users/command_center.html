@@ -134,7 +134,9 @@
           <p>Put a community member forward for the annual Community Service Award.</p>
           <p class="cc-actions">
             <a role="button" class="btn" href="{% url 'service_award:nominate' %}">Nominate someone</a>
-            <a role="button" class="secondary" href="{% url 'service_award:list' %}">See all nominations</a>
+            {% if service_award_closed_year %}
+              <a role="button" class="secondary" href="{% url 'service_award:list' %}?year={{ service_award_closed_year }}">See all nominations</a>
+            {% endif %}
           </p>
         </section>
       {% endif %}

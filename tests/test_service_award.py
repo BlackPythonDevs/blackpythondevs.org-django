@@ -13,9 +13,21 @@ from django.contrib.auth.models import Group
 from django.utils import timezone
 
 from core.models import COUNCIL_GROUP_NAME, EXECUTOR_GROUP_NAME
+from service_award import views as service_award_views
 from service_award.models import ServiceAwardNomination, ServiceAwardRecipient, current_award_year
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def window_closed(monkeypatch):
+    """Treat every cycle's nomination window as shut.
+
+    The list for the current cycle is hidden until the year ends (see
+    `window_closed_for`), so tests that exercise the list itself opt into
+    this; the hiding behaviour gets its own tests below.
+    """
+    monkeypatch.setattr(service_award_views, "window_closed_for", lambda award_year: True)
 
 
 @pytest.fixture(autouse=True)
@@ -78,6 +90,7 @@ FORM_DATA = {
 }
 
 
+@pytest.mark.usefixtures("window_closed")
 class TestAccess:
     @pytest.mark.parametrize("path", ["/leadership/service-award/", "/leadership/service-award/new/"])
     def test_anonymous_is_redirected_to_login(self, client, path):
@@ -218,6 +231,7 @@ class TestNominate:
 
 
 class TestListView:
+    @pytest.mark.usefixtures("window_closed")
     def test_list_shows_only_the_selected_cycle(self, client, executor):
         make_nomination(executor, nominee_name="This Year")
         make_nomination(
@@ -235,12 +249,14 @@ class TestListView:
         html = client.get(f"/leadership/service-award/?year={current_award_year() - 1}").content.decode()
         assert "Last Year" in html
 
+    @pytest.mark.usefixtures("window_closed")
     def test_bad_year_falls_back_to_the_current_cycle(self, client, executor):
         make_nomination(executor, nominee_name="This Year")
         client.force_login(executor)
         html = client.get("/leadership/service-award/?year=nonsense").content.decode()
         assert "This Year" in html
 
+    @pytest.mark.usefixtures("window_closed")
     def test_withdrawn_nominations_are_hidden_from_the_main_table(self, client, executor):
         make_nomination(executor, nominee_name="Still In It")
         make_nomination(
@@ -258,6 +274,7 @@ class TestListView:
         nominee_names = [group["nominee_name"] for group in response.context["nominee_groups"]]
         assert "Withdrawn One" not in nominee_names
 
+    @pytest.mark.usefixtures("window_closed")
     def test_nominations_for_the_same_email_are_grouped(self, client, executor, council_member):
         make_nomination(executor, nominee_name="Nia Nominee", nominee_email="nia@example.com")
         make_nomination(council_member, nominee_name="Nia Nominee", nominee_email="NIA@example.com")
@@ -269,6 +286,32 @@ class TestListView:
         assert len(groups["nia@example.com"]["nominations"]) == 2
         assert len(groups["other@example.com"]["nominations"]) == 1
         assert "2 nominations" in response.content.decode()
+
+    def test_current_cycles_list_is_hidden_until_the_window_closes(self, client, executor):
+        # No `window_closed` fixture: the real rule applies, and the current
+        # year's window doesn't shut until 31 December.
+        make_nomination(executor, nominee_name="Still Collecting")
+        client.force_login(executor)
+
+        response = client.get("/leadership/service-award/")
+        assert response.status_code == 302
+        assert response["Location"] == "/leadership/service-award/new/"
+
+        # Past cycles are closed, so they stay browsable.
+        make_nomination(
+            executor,
+            nominee_name="Closed Cycle",
+            nominee_email="closed@example.com",
+            award_year=current_award_year() - 1,
+        )
+        html = client.get(f"/leadership/service-award/?year={current_award_year() - 1}").content.decode()
+        assert "Closed Cycle" in html
+
+    def test_future_cycles_list_is_hidden_too(self, client, executor):
+        make_nomination(executor, nominee_name="Time Traveller", award_year=current_award_year() + 1)
+        client.force_login(executor)
+        response = client.get(f"/leadership/service-award/?year={current_award_year() + 1}")
+        assert response.status_code == 302
 
 
 class TestEditAndWithdraw:
@@ -312,6 +355,7 @@ class TestEditAndWithdraw:
         assert nomination.status == ServiceAwardNomination.SUBMITTED
 
 
+@pytest.mark.usefixtures("window_closed")
 class TestReinstate:
     def test_nominator_can_reinstate_their_own_withdrawn_nomination(self, client, executor):
         nomination = make_nomination(executor, status=ServiceAwardNomination.WITHDRAWN)
@@ -445,3 +489,21 @@ class TestMemberArea:
         client.force_login(request.getfixturevalue(actor))
         content = client.get("/members/").content.decode()
         assert ("Community Service Award" in content) == should_see
+
+    def test_see_all_nominations_link_is_hidden_until_a_window_closes(self, client, executor):
+        # Only this year's nominations exist, and that window doesn't shut
+        # until 31 December — so there's nothing to link to yet.
+        make_nomination(executor)
+        client.force_login(executor)
+
+        content = client.get("/members/").content.decode()
+        assert "Nominate someone" in content  # the panel itself stays
+        assert "/leadership/service-award/?year=" not in content
+
+    def test_see_all_nominations_link_appears_once_a_cycle_closes(self, client, executor):
+        # A closed cycle with nominations: the link shows and opens it.
+        make_nomination(executor, award_year=current_award_year() - 1)
+        client.force_login(executor)
+
+        content = client.get("/members/").content.decode()
+        assert f"/leadership/service-award/?year={current_award_year() - 1}" in content

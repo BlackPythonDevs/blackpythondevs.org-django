@@ -18,7 +18,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
 from .forms import ServiceAwardNominationForm
-from .models import ServiceAwardNomination, can_nominate, current_award_year, group_by_nominee
+from .models import ServiceAwardNomination, can_nominate, current_award_year, group_by_nominee, window_closed_for
 
 
 class LeadershipRequiredMixin(UserPassesTestMixin):
@@ -41,6 +41,11 @@ class NominationListView(LeadershipRequiredMixin, ListView):
     Two leaders nominating the same person are two rows of support for one
     nominee, not two unrelated nominations, so the list groups them by email
     (see `group_by_nominee`) rather than listing every nomination record.
+
+    The current cycle's list stays hidden until its window closes at the end
+    of the year (see `window_closed_for`) — while nominations are still being
+    collected, leaders work from the form and detail views. Past cycles are
+    always browsable.
     """
 
     template_name = "service_award/nomination_list.html"
@@ -53,6 +58,17 @@ class NominationListView(LeadershipRequiredMixin, ListView):
             return int(self.request.GET["year"])
         except (KeyError, ValueError):
             return current_award_year()
+
+    def get(self, request, *args, **kwargs):
+        award_year = self.get_award_year()
+        if not window_closed_for(award_year):
+            messages.info(
+                request,
+                f"Nominations for {award_year} are still open — the full list "
+                "appears after the window closes at the end of the year.",
+            )
+            return redirect("service_award:nominate")
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         # Withdrawn nominations keep their record (see NominationWithdrawView)
