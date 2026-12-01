@@ -21,6 +21,8 @@ edited or withdrawn, and so a recipient can be recorded without a nomination
 ever having existed (e.g. backfilling past years).
 """
 
+from datetime import date
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -43,6 +45,35 @@ def can_nominate(user):
 def current_award_year():
     """Default award cycle: the current calendar year."""
     return timezone.now().year
+
+
+def window_closed_for(award_year):
+    """Whether the nomination window for `award_year` has shut.
+
+    Nominations for a cycle stay open through the end of its calendar year,
+    so while the window is open leadership works from the nomination form
+    and per-nominee views rather than browsing everyone's nominations; the
+    "see all nominations" list for a cycle only appears once its year (and
+    with it the window) is over.
+    """
+    return timezone.now().date() > date(award_year, 12, 31)
+
+
+def latest_closed_cycle():
+    """The newest award year that has nominations and a closed window.
+
+    The members-area "See all nominations" link points here: a cycle's list
+    only becomes visible once its window shuts at the end of its year, and
+    only if that cycle actually received nominations — no point linking to
+    an empty list. Returns `None` while every cycle is either still open or
+    empty (e.g. the site's first year, before 31 December).
+    """
+    return (
+        ServiceAwardNomination.objects.filter(award_year__lt=current_award_year())
+        .order_by("-award_year")
+        .values_list("award_year", flat=True)
+        .first()
+    )
 
 
 class ServiceAwardNomination(models.Model):

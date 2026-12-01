@@ -27,6 +27,7 @@ from elections.models import Election
 from nominations.models import CouncilNomination, can_nominate
 from notifications.models import can_send_notifications
 from service_award.models import can_nominate as can_nominate_service_award
+from service_award.models import latest_closed_cycle as service_award_latest_closed_cycle
 
 from .discord import is_configured, login_available
 from .forms import CouncilProfileForm, DeleteAccountForm, OnboardingForm, ProfileForm
@@ -66,6 +67,11 @@ def members(request):
         "can_nominate": can_nominate(request.user),
         # Leadership Council + Executor get the service award panel.
         "can_nominate_service_award": can_nominate_service_award(request.user),
+        # The service award's "See all nominations" link stays hidden while a
+        # cycle's nomination window is open (it runs to the end of the year —
+        # see `service_award.models.window_closed_for`); once a cycle closes
+        # and received nominations, the link opens the newest such cycle.
+        "service_award_closed_year": service_award_latest_closed_cycle(),
         # Council members get the election panel; only they can be candidates.
         "is_council_member": is_council_member(request.user),
         "current_election": election,
