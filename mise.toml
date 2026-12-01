@@ -67,7 +67,11 @@ run = ["uv run ruff check .", "uv run ruff format --check ."]
 
 [tasks.scan-secrets]
 description = "Scan the full git history for secrets with betterleaks"
-run = "betterleaks git --verbose --redact --confidence medium ."
+# -c is required: betterleaks only auto-loads .betterleaks.toml with
+# --unsafe-auto-load-config, which we don't want. Without it the allowlist
+# for fixture credentials in tests/ is ignored and the generic test accounts
+# light up the scan.
+run = "betterleaks git -c .betterleaks.toml --verbose --redact --confidence medium ."
 
 [tasks.install-hooks]
 description = "Point git at .githooks so the betterleaks pre-commit check runs locally"
