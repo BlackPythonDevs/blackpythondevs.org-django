@@ -4,6 +4,34 @@ import pytest
 from django.core.management import call_command
 
 
+@pytest.fixture(scope="session")
+def django_db_modify_db_settings(postgresql_proc):
+    """Run the suite against an ephemeral PostgreSQL cluster.
+
+    `postgresql_proc` (from pytest-postgresql) runs its own throwaway cluster
+    from the postgres binaries on PATH — no Docker, no system service, no
+    DATABASE_URL. pytest-django calls this fixture before the first database
+    access, and the cluster dies with the session, so `uv run pytest` is
+    self-sufficient: `pytest tests/` passes on a machine with Postgres
+    installed but nothing running.
+
+    This replaces ambient state, which is the point: the suite used to depend
+    on whatever was (or wasn't) listening on localhost:5432.
+    """
+    from django.conf import settings
+
+    # Update in place — a wholesale replacement would drop keys like
+    # ATOMIC_REQUESTS that Django reads off the settings dict later.
+    settings.DATABASES["default"].update(
+        {
+            "NAME": postgresql_proc.dbname,
+            "USER": postgresql_proc.user,
+            "HOST": postgresql_proc.host,
+            "PORT": postgresql_proc.port,
+        }
+    )
+
+
 @pytest.fixture(autouse=True)
 def _clear_cache():
     """Start every test with an empty FakeValkey cache.
