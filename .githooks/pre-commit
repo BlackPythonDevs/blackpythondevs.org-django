@@ -7,4 +7,6 @@ if ! command -v betterleaks >/dev/null 2>&1; then
   exit 1
 fi
 
-betterleaks git --staged --verbose --redact --confidence medium
+# -c is required: without it .betterleaks.toml (and its tests/ allowlist for
+# fixture credentials) is never loaded, and the generic test accounts light up.
+betterleaks git --staged --verbose --redact --confidence medium -c .betterleaks.toml
