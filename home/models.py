@@ -110,7 +110,10 @@ class AboutPage(SEOMixin, Page):
         from core.models import Leader
 
         context = super().get_context(request, *args, **kwargs)
-        leaders = Leader.objects.all()
+        # Only claimed profiles render publicly. The bootstrap seeds unclaimed
+        # roster entries for outreach; showing those as well would duplicate
+        # members who have since created an account (issue #244).
+        leaders = Leader.objects.filter(user__isnull=False)
         context["executors"] = leaders.filter(role=Leader.EXECUTOR)
         context["team_leads"] = leaders.filter(role=Leader.TEAM_LEAD)
         context["advisors"] = leaders.filter(role=Leader.ADVISOR)
