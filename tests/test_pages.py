@@ -38,6 +38,18 @@ def test_bootstrap_seeds_snippets(bootstrapped_site):
     assert Author.objects.exists()
 
 
+def test_about_page_only_lists_claimed_leaders(client, bootstrapped_site, django_user_model):
+    """Unclaimed seed rows stay in the DB for outreach but off the public roster."""
+    assert Leader.objects.filter(name="Ariane Djeupang", user__isnull=True).exists()
+    user = django_user_model.objects.create_user(username="ariane", email="ariane@example.com", password="password123")
+    Leader.objects.create(name="Ariane Djeupang", role=Leader.COUNCIL, user=user)
+
+    html = client.get("/about/").content.decode()
+
+    assert html.count("Ariane Djeupang") == 1
+    assert "Dawn Wages" not in html
+
+
 def test_principles_heading_is_not_double_escaped(bootstrapped_site):
     """The seed copy must hold a literal '&', not a pre-escaped entity."""
     headings = [
