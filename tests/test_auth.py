@@ -144,8 +144,7 @@ def test_login_email_link_script_fills_and_submits_existing_form(client, site):
     User.objects.create_user(username="link-browser", email="browser-link@example.com")
     mail.outbox.clear()
     response = client.post("/accounts/login/code/", {"email": "browser-link@example.com"}, follow=True)
-    code = extract_code(mail.outbox[-1])
-    fragment = "#code=" + code
+    assert mail.outbox, "The browser-link request should send a login code email"
 
     # Fragments stay client-side; the server only sees the ordinary session-bound
     # confirmation page. The browser-side script transfers the fragment into the
@@ -156,6 +155,8 @@ def test_login_email_link_script_fills_and_submits_existing_form(client, site):
     assert 'id="id_code"' in html
     assert "window.location.hash.indexOf(prefix)" in html
     assert "form.requestSubmit()" in html
+    # The server URL never contains the credential.
+    assert "#code=" not in response.redirect_chain[-1][0]
 
 
 def test_missing_login_session_is_safe(client, site):
