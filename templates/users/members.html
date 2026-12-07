@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% load socialaccount %}
+
+{% block title %}Member area{% endblock %}
+
+{% block content %}
+  <section>
+    <h1>
+      Welcome{% if user.display_name %}, {{ user.display_name }}{% endif %}
+      {% if discord_account %}
+        <a class="discord-badge connected"
+           href="{{ discord_invite_url }}"
+           target="_blank"
+           rel="noopener"
+           title="Connected to Discord as {{ discord_account.extra_data.username|default:discord_account.uid }}"
+           aria-label="Open Discord (connected as {{ discord_account.extra_data.username|default:discord_account.uid }})">
+          <i class="iconoir-discord" aria-hidden="true"></i>
+        </a>
+      {% elif discord_login_available %}
+        <form class="discord-badge-form" method="post" action="{% provider_login_url 'discord' process='connect' next='/members/' %}">
+          {% csrf_token %}
+          <button type="submit" class="discord-badge" title="Connect Discord" aria-label="Connect Discord">
+            <i class="iconoir-discord" aria-hidden="true"></i>
+          </button>
+        </form>
+      {% endif %}
+    </h1>
+    <p class="lead">You're signed in as <strong>{{ user.email }}</strong>.</p>
+  </section>
+
+  {% if can_send_notifications %}
+    <section class="auth-panel">
+      <h2>Notifications</h2>
+      <p>Send an announcement to members, filtered by region, group, or subcommunity.</p>
+      <p>
+        <a role="button" class="btn" href="{% url 'notifications:send' %}">Send a notification</a>
+        <a role="button" class="secondary" href="{% url 'notifications:sent' %}">See sent notifications</a>
+      </p>
+    </section>
+  {% endif %}
+
+  {% if can_manage_communities %}
+    <section class="auth-panel">
+      <h2>Your communities</h2>
+      <p>Update your community's info, or message BPD leadership about what's happening in it.</p>
+      <p>
+        <a role="button" class="btn" href="{% url 'communities-list' %}">Manage your communities</a>
+        <a role="button" class="secondary" href="{% url 'community_messages:list' %}">See sent messages</a>
+      </p>
+    </section>
+  {% endif %}
+
+  {% if is_corporate_sponsor %}
+    <section class="auth-panel">
+      <h2>My sponsorship</h2>
+      <p>See your company's sponsorship of Black Python Devs.</p>
+      <p>
+        <a role="button" class="btn" href="{% url 'corporate-sponsors-mine' %}">My sponsorship</a>
+      </p>
+    </section>
+  {% endif %}
+
+  {% if is_leadership_member %}
+    <section class="auth-panel">
+      <h2>Messages from communities</h2>
+      <p>Updates sent to leadership by the communities Black Python Devs partners with.</p>
+      <p>
+        <a role="button" class="btn" href="{% url 'community_messages:inbox' %}">Read messages</a>
+      </p>
+    </section>
+  {% endif %}
+
+  {% if can_nominate or can_nominate_service_award or is_council_member or can_manage_event_sponsorships or can_manage_corporate_sponsorships %}
+    <section class="auth-panel">
+      <h2>Leadership actions</h2>
+
+      {% if can_manage_event_sponsorships %}
+        <div>
+          <h3>Event sponsorships</h3>
+          <p>Review requests from community events asking Black Python Devs to sponsor them.</p>
+          <p>
+            <a role="button" class="btn" href="{% url 'event-sponsorships-list' %}">Event sponsorship requests</a>
+            <a role="button" class="secondary" href="{% url 'event-sponsorship-request' %}">Request form</a>
+          </p>
+        </div>
+      {% endif %}
+
+      {% if can_manage_corporate_sponsorships %}
+        <div>
+          <h3>Corporate sponsors</h3>
+          <p>Track the companies that sponsor Black Python Devs: contracts, renewals and follow-up.</p>
+          <p>
+            <a role="button" class="btn" href="{% url 'corporate-sponsors-list' %}">Manage corporate sponsors</a>
+          </p>
+        </div>
+      {% endif %}
+
+      {% if can_nominate %}
+        <div>
+          <h3>Council nominations</h3>
+          <p>
+            As a member of leadership you can put people forward for a seat on
+            the Black Python Devs Leadership Council.
+          </p>
+          <p>
+            <a role="button" class="btn" href="{% url 'nominations:nominate' %}">Nominate someone</a>
+            <a role="button" class="secondary" href="{% url 'nominations:list' %}">See all nominations</a>
+          </p>
+        </div>
+      {% endif %}
+
+      {% if can_nominate_service_award %}
+        <div>
+          <h3>Community Service Award</h3>
+          <p>
+            Put a community member forward for the annual Community Service
+            Award.
+          </p>
+          <p>
+            <a role="button" class="btn" href="{% url 'service_award:nominate' %}">Nominate someone</a>
+            {% if service_award_closed_year %}
+              <a role="button" class="secondary" href="{% url 'service_award:list' %}?year={{ service_award_closed_year }}">See all nominations</a>
+            {% endif %}
+          </p>
+        </div>
+      {% endif %}
+
+      {% if is_council_member %}
+        <div>
+          <h3>Executorship Election</h3>
+          {% if can_write_candidacy_statement %}
+            <p>Write or update your candidacy statement for the {{ current_election.year }} election.</p>
+            <p>
+              <a role="button" class="btn" href="{% url 'elections:statement' %}">Write your statement</a>
+              <a role="button" class="secondary" href="{% url 'elections:detail' %}">See the election page</a>
+            </p>
+          {% else %}
+            <p>See who's running and the current status of the election.</p>
+            <p><a role="button" class="btn" href="{% url 'elections:detail' %}">See the election page</a></p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if is_student or ambassador_application %}
+    <section class="auth-panel">
+      <h2>Student Ambassador programme</h2>
+      {% if ambassador_application %}
+        <p>
+          Your application status:
+          <strong>{{ ambassador_application.get_status_display }}</strong>.
+        </p>
+        <p><a href="{% url 'ambassadors:status' %}">View your application</a></p>
+      {% else %}
+        <p>Help grow the Python community on your campus as a Black Python Devs student ambassador.</p>
+        <p>
+          <a role="button" class="btn" href="{% url 'ambassadors:apply' %}">Apply now</a>
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+
+  <section class="auth-panel">
+    <h2>Your account</h2>
+    <ul>
+      <li><a href="{% url 'profile' %}">Edit your profile</a></li>
+      <li><a href="{% url 'account_email' %}">Manage email addresses</a></li>
+      <li><a href="{% url 'socialaccount_connections' %}">Connected accounts</a></li>
+      <li><a class="link-danger" href="{% url 'account-delete' %}">Delete your account</a></li>
+      <li><a href="{% url 'account_logout' %}">Sign out</a></li>
+    </ul>
+    {% if user.is_staff %}<p><a href="/cms/">Open the CMS</a></p>{% endif %}
+  </section>
+{% endblock %}

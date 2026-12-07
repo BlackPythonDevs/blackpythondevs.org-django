@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}New sponsorship request{% endif %}{% endblock %}
+
+{% block content %}
+  <section class="auth-panel">
+    <p><a href="{% url 'event-sponsorships-list' %}">&larr; All sponsorship requests</a></p>
+
+    <h1>{% if object %}Edit sponsorship request{% else %}New sponsorship request{% endif %}</h1>
+    <p class="auth-intro">
+      Year and region are worked out from the start date and country when you save.
+      Status is changed from the request's page.
+    </p>
+
+    {# No action: posting back to the current URL is right for both create and edit. #}
+    <form method="post" {% if form.is_multipart %}enctype="multipart/form-data"{% endif %}>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="form-actions">
+        <button type="submit" class="btn">Save</button>
+        <a role="button" class="btn-cancel"
+           href="{% if object %}{% url 'event-sponsorships-detail' object.pk %}{% else %}{% url 'event-sponsorships-list' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

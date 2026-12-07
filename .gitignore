@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.local
+staticfiles/
+media/
+*.sqlite3
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+bpd/settings/local.py
+.env.production
+bpd.dump
+*.dump
+*.prod*
+fnox.toml
+.playwright-mcp/
+
+# Database snapshots from `mise run prod-db-snapshot`
+backups/

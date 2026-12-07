@@ -1,0 +1,17 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}
+{% blocktranslate %}Your sign-in code is listed below.{% endblocktranslate %}
+
+{% if login_url %}{% blocktranslate %}You can sign in without typing the code by opening this link:{{ linebreaks }}{{ login_url }}#code={{ code }}
+
+Use the same browser that requested this code. If the link has expired or was opened somewhere else, enter the code below in your open browser window instead.{% endblocktranslate %}
+
+{% else %}{% blocktranslate %}Enter this code in your open browser window to sign in:{% endblocktranslate %}
+
+{% endif %}
+{{ code }}
+
+{% blocktranslate %}The code expires shortly. This mail can be safely ignored if you did not initiate this action.{% endblocktranslate %}
+{% endautoescape %}{% endblock content %}

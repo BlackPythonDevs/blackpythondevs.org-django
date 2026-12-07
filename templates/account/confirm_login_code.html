@@ -1,0 +1,39 @@
+{% extends "account/base_confirm_code.html" %}
+{% load i18n %}
+
+{% block head_title %}{% translate "Sign In" %}{% endblock %}
+{% block title %}{% translate "Enter Sign-In Code" %}{% endblock %}
+{% block recipient %}
+    {% if email %}<a href="mailto:{{ email }}">{{ email }}</a>{% else %}<a href="tel:{{ phone }}">{{ phone }}</a>{% endif %}
+{% endblock %}
+{% block action_url %}{% url 'account_confirm_login_code' %}{% endblock %}
+{% block extra_tags %}login{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    <script>
+        (() => {
+            const prefix = "code=";
+            const startIndex = window.location.hash.indexOf(prefix);
+            if (startIndex === -1) return;
+
+            const endIndex = window.location.hash.indexOf("&", startIndex);
+            const code = decodeURIComponent(
+                window.location.hash.slice(startIndex + prefix.length, endIndex === -1 ? undefined : endIndex),
+            );
+            const input = document.getElementById("id_code");
+            const form = input?.closest("form");
+            if (!input || !form) return;
+
+            // Never treat a malformed hash as a login attempt. The normal field
+            // remains available when JavaScript is disabled or this fails.
+            if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return;
+
+            input.value = code;
+            // Remove the credential before allauth's normal POST completes, so
+            // neither reload nor back navigation leaves it in the address bar.
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+            form.requestSubmit();
+        })();
+    </script>
+{% endblock %}

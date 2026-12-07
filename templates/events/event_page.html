@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+
+{% block content %}
+  <article>
+    {% if page.banner %}
+      {% image page.banner width-1600 alt=page.title style="border-radius:10px; margin-bottom:2rem;" %}
+    {% endif %}
+
+    <header>
+      <h1>{{ page.title }}</h1>
+      {% if page.completed %}<p style="color: var(--bpd-muted);"><em>This event has concluded.</em></p>{% endif %}
+      <p style="color: var(--bpd-muted);">
+        {% if page.start_date %}
+          <strong>
+            {{ page.start_date|date:"d M Y" }}{% if page.end_date and page.end_date != page.start_date %} – {{ page.end_date|date:"d M Y" }}{% endif %}
+          </strong>
+        {% endif %}
+        {% if page.location %}<br /><strong>{{ page.location }}</strong>{% endif %}
+      </p>
+    </header>
+
+    {% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}
+
+    {% include_block page.body %}
+
+    {% include "events/includes/event_extras.html" %}
+  </article>
+{% endblock %}

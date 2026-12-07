@@ -1,0 +1,467 @@
+/* ==========================================================
+   Black Python Devs — account & membership screens
+
+   Kept separate from bpd.css so the ported design system stays
+   byte-for-byte comparable with the static site. Uses the same
+   tokens from pico.colors.min.css, so it themes automatically.
+   ========================================================== */
+
+.auth-panel {
+  max-width: 34rem;
+  margin: 2.5rem auto;
+  padding: 2rem;
+  background: var(--bpd-raised);
+  border: 1px solid var(--bpd-border);
+  border-radius: 12px;
+}
+
+.auth-page main .auth-panel {
+  margin-top: 3.5rem;
+}
+
+.auth-panel h1,
+.auth-panel h2 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.auth-intro {
+  color: var(--bpd-muted);
+  margin-bottom: 1.75rem;
+}
+
+.auth-panel form p {
+  margin-bottom: 1.1rem;
+}
+
+.auth-panel label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 500;
+  color: var(--bpd-white);
+}
+
+.auth-panel input[type="email"],
+.auth-panel input[type="text"],
+.auth-panel input[type="password"] {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background: var(--bpd-void);
+  color: var(--bpd-text);
+  border: 1px solid var(--bpd-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.auth-panel input:focus-visible {
+  outline: none;
+  border-color: var(--bpd-cyan);
+  box-shadow: 0 0 0 3px var(--bpd-cyan-wash);
+}
+
+.auth-panel button[type="submit"] {
+  width: 100%;
+  padding: 0.75rem 1.2rem;
+  background: var(--bpd-cyan);
+  color: var(--bpd-void);
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow 0.3s ease;
+}
+
+.auth-panel button[type="submit"]:hover {
+  box-shadow: 0 4px 16px var(--bpd-cyan-glow);
+}
+
+/* Save/Cancel pairs sit on one row, with Cancel reading as the
+   secondary action instead of a second bold button. */
+.auth-panel .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.auth-panel .form-actions button[type="submit"] {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.auth-panel .form-actions a.btn-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.2rem;
+  background: transparent;
+  color: var(--bpd-muted);
+  border: 1px solid var(--bpd-border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.auth-panel .form-actions a.btn-cancel:hover {
+  color: var(--bpd-text);
+  border-color: var(--bpd-muted);
+}
+
+/* allauth renders field errors as a list above the input. */
+.auth-panel .errorlist {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--bpd-gold);
+  background: var(--bpd-void);
+  border-radius: 6px;
+  color: var(--bpd-text);
+  font-size: 0.9rem;
+}
+
+.auth-panel .helptext {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--bpd-muted);
+  font-size: 0.85rem;
+}
+
+.auth-links {
+  margin-top: 1.5rem;
+  margin-bottom: 0;
+  color: var(--bpd-muted);
+  font-size: 0.9rem;
+}
+
+/* ── Social providers ─────────────────────────────────────── */
+
+.auth-providers {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.auth-providers a[role="button"],
+a[role="button"].btn-discord {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.2rem;
+  background: var(--bpd-void);
+  color: var(--bpd-text);
+  border: 1px solid var(--bpd-border);
+  border-radius: 8px;
+  font-weight: 500;
+  transition:
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.auth-providers a[role="button"]:hover,
+a[role="button"].btn-discord:hover {
+  border-color: var(--bpd-cyan);
+  color: var(--bpd-white);
+}
+
+a[role="button"].btn-discord {
+  display: inline-flex;
+  background: #5865f2; /* Discord blurple — a brand colour, not a theme token */
+  border-color: #5865f2;
+  color: #ffffff;
+}
+
+a[role="button"].btn-discord:hover {
+  background: #4752c4;
+  border-color: #4752c4;
+  color: #ffffff;
+}
+
+/* Connecting Discord is a state change, so it posts rather than links. */
+.btn-discord-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.2rem;
+  background: #5865f2; /* Discord blurple — a brand colour, not a theme token */
+  border: 1px solid #5865f2;
+  border-radius: 8px;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.btn-discord-submit:hover {
+  background: #4752c4;
+  border-color: #4752c4;
+}
+
+.auth-divider {
+  position: relative;
+  text-align: center;
+  color: var(--bpd-muted);
+  font-size: 0.85rem;
+  margin: 0 0 1.5rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(50% - 1.5rem);
+  height: 1px;
+  background: var(--bpd-border);
+}
+
+.auth-divider::before {
+  left: 0;
+}
+.auth-divider::after {
+  right: 0;
+}
+
+/* ── Badges ───────────────────────────────────────────────── */
+
+.badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.badge-community {
+  background: var(--bpd-gold-wash);
+  border: 1px solid var(--bpd-gold);
+  color: var(--bpd-gold);
+}
+
+/* ── Membership page ──────────────────────────────────────── */
+
+.membership-intro {
+  text-align: center;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.membership-intro .lead {
+  color: var(--bpd-muted);
+  font-size: 1.1rem;
+}
+
+/* Compact Discord status beside the member's name: a link when connected, a
+   posting button when not (connecting is a state change). */
+.discord-badge-form {
+  display: inline;
+  margin: 0;
+}
+
+.discord-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  background: transparent;
+  border: 1px solid var(--bpd-border);
+  border-radius: 50%;
+  color: var(--bpd-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.discord-badge.connected {
+  background: #5865f2; /* Discord blurple — a brand colour, not a theme token */
+  border-color: #5865f2;
+  color: #ffffff;
+}
+
+.discord-badge:hover {
+  border-color: #5865f2;
+  color: #5865f2;
+}
+
+.discord-badge.connected:hover {
+  background: #4752c4;
+  border-color: #4752c4;
+  color: #ffffff;
+}
+
+/* ── Command center (leadership member area, issue #174) ──── */
+
+.command-center {
+  margin-top: 2rem;
+}
+
+/* Header: name left, account links right, so the tasks below start
+   immediately — no scrolling through account chrome to reach them. */
+.command-center .cc-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.command-center .cc-header h1 {
+  margin: 0;
+}
+
+.command-center .cc-greeting {
+  margin: 0.25rem 0 0;
+  color: var(--bpd-muted);
+}
+
+.command-center .cc-account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+/* Latest messages first: the thing a leader most often comes here for.
+   The gold edge marks it as the highlight, matching .alert elsewhere. */
+.command-center .cc-messages {
+  margin-bottom: 1.75rem;
+  padding: 1rem 1.25rem;
+  background: var(--bpd-raised);
+  border: 1px solid var(--bpd-border);
+  border-left: 3px solid var(--bpd-gold);
+  border-radius: 12px;
+}
+
+.command-center .cc-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.command-center .cc-section-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.command-center .cc-message-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.command-center .cc-message-list a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--bpd-border);
+}
+
+.command-center .cc-message-list li:last-child a {
+  border-bottom: none;
+}
+
+.command-center .cc-message-subject {
+  color: var(--bpd-text);
+}
+
+.command-center .cc-message-list a:hover .cc-message-subject,
+.command-center .cc-message-list a:focus-visible .cc-message-subject {
+  color: var(--bpd-cyan);
+}
+
+.command-center .cc-message-meta {
+  color: var(--bpd-muted);
+  font-size: 0.85rem;
+}
+
+.command-center .cc-empty {
+  margin: 0.25rem 0 0;
+  color: var(--bpd-muted);
+}
+
+/* One grid of quick actions instead of a vertical stack of panels:
+   every card is visible in the first screenful on a desktop. */
+.command-center .cc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.command-center .cc-card {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--bpd-raised);
+  border: 1px solid var(--bpd-border);
+  border-radius: 12px;
+  transition: border-color 0.3s ease;
+}
+
+.command-center .cc-card:hover {
+  border-color: var(--bpd-border-hi);
+}
+
+.command-center .cc-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.command-center .cc-card p {
+  margin-bottom: 0.75rem;
+  color: var(--bpd-muted);
+  font-size: 0.95rem;
+}
+
+/* Buttons pin to the bottom so cards in a row line up. */
+.command-center .cc-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.command-center .cc-actions a[role="button"] {
+  margin: 0;
+}
+
+.command-center .cc-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bpd-border);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-center .cc-card {
+    transition: none;
+  }
+}
