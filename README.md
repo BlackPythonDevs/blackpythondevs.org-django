@@ -224,8 +224,9 @@ the member role in the server hierarchy.
 
 Sign-in codes are rate-limited (see `ACCOUNT_RATE_LIMITS` in
 `bpd/settings/base.py`) to keep anyone from spamming a member's inbox. A member
-who requests codes too often sees a "too many attempts" (429) page instead of a
-fresh code.
+who requests codes too often sees a "Too many sign-in attempts" message instead
+of a fresh code. The message deliberately does not say a login failed: this
+site is passwordless, so there may have been no failed login at all.
 
 When a member reports this and confirms they really are the account holder, a
 maintainer clears their request-login-code counter. **Run this on production
@@ -248,12 +249,20 @@ deleted — never widen it to `allauth:rl:*`, which would lift the abuse
 protection for everybody at once. The command prints the number of keys removed;
 the member can then request a new code immediately.
 
+In production, `ALLAUTH_TRUSTED_PROXY_COUNT = 1` (in
+`bpd/settings/production.py`) makes allauth use the client address Caddy appends
+to `X-Forwarded-For`. The per-IP limit therefore belongs to the real visitor,
+not Caddy's container address, which every request used to share. Caddy is the
+only trusted proxy; clients cannot bypass the limit by spoofing earlier
+`X-Forwarded-For` entries.
+
 Two things this does **not** clear, so try again after a few minutes if the
 member is still blocked and only reach for the cache when the lockout persists:
 
 - **Per-IP limits.** `request_login_code` is limited to `3/5m/ip` as well as
-  `1/1m/key`, so a member behind a shared address can be caught by the IP rule,
-  which this per-email pattern does not touch.
+  `1/1m/key`, so people behind the same NAT or corporate address share the IP
+  rule. This per-email pattern does not touch it; the address's five-minute
+  window has to expire before another code can be requested.
 - **The code-entry attempt counter.** Three wrong codes ends the login attempt
   (`ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS`); that count lives in the member's
   session, not the cache, and resets on its own when they start a fresh login.

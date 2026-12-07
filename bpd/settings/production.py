@@ -12,6 +12,12 @@ DEBUG = False
 SECRET_KEY = env("SECRET_KEY")
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Caddy is the only proxy in front of Django and appends the connecting
+# client to X-Forwarded-For. Trust that final hop so allauth's per-IP rate
+# limits are keyed by the real visitor instead of Caddy's container IP.
+ALLAUTH_TRUSTED_PROXY_COUNT = 1
+
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
 SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 365)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
