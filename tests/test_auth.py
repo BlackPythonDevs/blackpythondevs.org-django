@@ -126,6 +126,48 @@ def test_full_signup_then_signin_by_code(client, site):
     assert client.session.get("_auth_user_id"), "Member should be signed in after code confirmation"
 
 
+def test_login_email_contains_one_click_link_and_manual_code(client, site):
+    User.objects.create_user(username="link-member", email="link@example.com")
+    mail.outbox.clear()
+
+    response = client.post("/accounts/login/code/", {"email": "link@example.com"}, follow=True)
+    code = extract_code(mail.outbox[-1])
+    body = mail.outbox[-1].body
+
+    assert response.status_code == 200
+    assert "http://testserver/accounts/login/code/confirm/#code=" + code in body
+    assert code in body
+    assert "?code=" not in body
+
+
+def test_login_email_link_script_fills_and_submits_existing_form(client, site):
+    User.objects.create_user(username="link-browser", email="browser-link@example.com")
+    mail.outbox.clear()
+    response = client.post("/accounts/login/code/", {"email": "browser-link@example.com"}, follow=True)
+    code = extract_code(mail.outbox[-1])
+    fragment = "#code=" + code
+
+    # Fragments stay client-side; the server only sees the ordinary session-bound
+    # confirmation page. The browser-side script transfers the fragment into the
+    # existing code field and submits its normal form.
+    page_response = client.get(response.redirect_chain[-1][0])
+    html = page_response.content.decode()
+    assert page_response.status_code == 200
+    assert 'id="id_code"' in html
+    assert "window.location.hash.indexOf(prefix)" in html
+    assert "form.requestSubmit()" in html
+
+
+def test_missing_login_session_is_safe(client, site):
+    User.objects.create_user(username="no-session", email="no-session@example.com")
+
+    response = client.get("/accounts/login/code/confirm/")
+
+    assert response.status_code == 302
+    assert response.url == "/accounts/login/code/"
+    assert "_auth_user_id" not in client.session
+
+
 def test_rate_limit_lockout_runbook_clears_only_that_members_key(rf):
     """The README's "too many attempts" runbook must actually unblock one member.
 
