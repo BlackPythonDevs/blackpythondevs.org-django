@@ -10,6 +10,7 @@ import pytest
 from allauth.core.internal.ratelimit import Rate, get_cache_key
 from django.core import mail
 from django.core.cache import cache
+from django.test import Client
 
 # allauth renders codes in groups, e.g. "RHBJ-PCTB".
 CODE_RE = re.compile(r"\b([A-Z0-9]{4}-[A-Z0-9]{4})\b")
@@ -156,3 +157,56 @@ def test_rate_limit_lockout_runbook_clears_only_that_members_key(rf):
     assert cache.get(locked) is None
     # Scoped to one digest: an unrelated member keeps their counter.
     assert cache.get(other) is not None
+
+
+def test_request_login_code_rate_limit_uses_forwarded_client_ip(site, settings, monkeypatch):
+    """Production must throttle each real visitor, not Caddy's shared IP.
+
+    Four members share Caddy's REMOTE_ADDR, as every production visitor does,
+    but have distinct addresses in Caddy's X-Forwarded-For header. With the
+    production proxy setting they should all receive a sign-in code.
+    """
+    monkeypatch.setenv("SECRET_KEY", "test-only-production-settings")
+    from bpd.settings.production import ACCOUNT_RATE_LIMITS, ALLAUTH_TRUSTED_PROXY_COUNT
+
+    settings.ACCOUNT_RATE_LIMITS = ACCOUNT_RATE_LIMITS
+    settings.ALLAUTH_TRUSTED_PROXY_COUNT = ALLAUTH_TRUSTED_PROXY_COUNT
+
+    caddy_ip = "172.18.0.2"
+    mail.outbox.clear()
+
+    for i in range(4):
+        email = f"member{i}@example.com"
+        User.objects.create_user(username=f"member{i}", email=email)
+        client = Client()
+        response = client.post(
+            "/accounts/login/code/",
+            {"email": email},
+            REMOTE_ADDR=caddy_ip,
+            HTTP_X_FORWARDED_FOR=f"198.51.100.{i + 1}",
+        )
+
+        assert response.status_code == 302, f"Member {i + 1} was unexpectedly rate-limited"
+
+    assert len(mail.outbox) == 4
+
+
+def test_request_login_code_throttle_uses_passwordless_message(site, settings):
+    """Requesting too many codes must not claim that a login failed."""
+    settings.ACCOUNT_RATE_LIMITS = {"request_login_code": "1/5m/ip"}
+
+    for i in range(2):
+        email = f"limited{i}@example.com"
+        User.objects.create_user(username=f"limited{i}", email=email)
+        client = Client()
+        response = client.post(
+            "/accounts/login/code/",
+            {"email": email},
+            REMOTE_ADDR="172.18.0.2",
+            HTTP_X_FORWARDED_FOR="198.51.100.10",
+        )
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "Too many sign-in attempts. Please wait a few minutes and try again." in html
+    assert "Too many failed login attempts." not in html
